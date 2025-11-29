@@ -1,110 +1,69 @@
-import { useState, useEffect } from 'react';
-import { OnboardingScreen } from './components/OnboardingScreen';
-import { LoginScreen } from './components/LoginScreen';
-import { HomeScreen } from './components/HomeScreen';
-import { AdminDashboard } from './components/AdminDashboard';
-import { EducatorPage } from './components/EducatorPage';
-import { CitizenPage } from './components/CitizenPage';
-import { LegalExpertPage } from './components/LegalExpertPage';
-import { QuizScreen } from './components/QuizScreen';
-import { DiscussionBoard } from './components/DiscussionBoard';
-import { ProfileScreen } from './components/ProfileScreen';
-import { StorageUtils, initializeApp, trackPageVisit } from './utils/storage';
+import { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { initializeData } from './utils/localStorage';
+import ProtectedRoute from './components/ProtectedRoute';
 
-export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('onboarding');
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+// Pages
+import Home from './pages/Home';
+import About from './pages/About';
+import SignUp from './pages/SignUp';
+import SignIn from './pages/SignIn';
+import Dashboard from './pages/Dashboard';
+import Constitution from './pages/Constitution';
+import Rights from './pages/Rights';
+import Duties from './pages/Duties';
+import Quiz from './pages/Quiz';
+import Discussion from './pages/Discussion';
 
-  // Initialize app and check for saved user session
+function App() {
   useEffect(() => {
-    initializeApp();
-    
-    // Check if user is already logged in
-    const savedUser = StorageUtils.getUser();
-    if (savedUser && StorageUtils.isLoggedIn()) {
-      setUser(savedUser);
-      setCurrentScreen('home');
-    }
-    
-    setIsLoading(false);
+    // Initialize Local Storage data on app load
+    initializeData();
   }, []);
 
-  // Track page visits
-  useEffect(() => {
-    if (currentScreen !== 'onboarding' && currentScreen !== 'login') {
-      trackPageVisit(currentScreen);
-    }
-  }, [currentScreen]);
-
-  const navigateToScreen = (screen) => {
-    setCurrentScreen(screen);
-  };
-
-  const handleLogin = (userData) => {
-    // Save user to localStorage
-    StorageUtils.saveUser(userData);
-    setUser(userData);
-    setCurrentScreen('home');
-    
-    // Update learning streak
-    StorageUtils.updateLearningStreak();
-  };
-
-  const handleLogout = () => {
-    // Clear user data from localStorage
-    StorageUtils.logout();
-    setUser(null);
-    setCurrentScreen('onboarding');
-  };
-
-  const renderCurrentScreen = () => {
-    switch (currentScreen) {
-      case 'onboarding':
-        return <OnboardingScreen onGetStarted={() => navigateToScreen('login')} />;
-      case 'login':
-        return <LoginScreen onLogin={handleLogin} onBack={() => navigateToScreen('onboarding')} />;
-      case 'home':
-        return <HomeScreen user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      case 'admin':
-        return <AdminDashboard user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      case 'educator':
-        return <EducatorPage user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      case 'citizen':
-        return <CitizenPage user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      case 'legal':
-        return <LegalExpertPage user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      case 'quiz':
-        return <QuizScreen user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      case 'discussion':
-        return <DiscussionBoard user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      case 'profile':
-        return <ProfileScreen user={user} onNavigate={navigateToScreen} onLogout={handleLogout} />;
-      default:
-        return <OnboardingScreen onGetStarted={() => navigateToScreen('login')} />;
-    }
-  };
-
-  // Show loading screen while checking for saved session
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-navy-blue rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-white text-2xl">⚖️</span>
-          </div>
-          <h2 className="text-xl font-bold text-navy-blue mb-2">MyConstitution</h2>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-background">
-      {renderCurrentScreen()}
-    </div>
+    <Router>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/constitution" element={<Constitution />} />
+        <Route path="/rights" element={<Rights />} />
+        <Route path="/duties" element={<Duties />} />
+        
+        {/* Protected Routes */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quiz"
+          element={
+            <ProtectedRoute>
+              <Quiz />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/discussion"
+          element={
+            <ProtectedRoute>
+              <Discussion />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Router>
   );
 }
 
+export default App;
 
